@@ -11,7 +11,7 @@
 | 項目 | 狀態 |
 |---|---|
 | 排放資料處理、高碳排名單（262 家） | ✓ 可重現（00、01 號程式） |
-| 上市櫃比對、處理組與控制組 | △ 程式已備（02 號）；母子公司對照表 `parent_map.csv` 待填，目前得到 137 家（報告 144 家） |
+| 上市櫃比對、144 家處理組 | ✓ 可重現（02 號程式＋`parent_map.csv`），與作者名單 `treat_list.csv` 完全一致 |
 | Merton DD 月資料（`monthly_DD_panel.csv`） | ✗ notebook 第 15 格的程式不完整（寫到財報合併就結束了），缺資產價值反推、DD 計算與存檔 |
 | DID 分析用月資料（`DID_分析用月資料集_含滯後控制變數.csv`） | ✗ notebook 中只讀取、沒有產生的程式 |
 | 報告表 1、表 2 的 DID、事件研究、高負債異質性、Placebo 結果 | ✗ 產生這些數字的程式不在本資料包中〔待補〕 |
@@ -45,7 +45,8 @@ carbon-fee-default-risk-replication1/
 │   │   ├── TEJ_放置說明.md               TEJ 資料的檔名與欄位規格（原始檔不附）
 │   │   └── tej/                         由使用者自行放入 TEJ 資料（不上傳，已列入 .gitignore）
 │   ├── manual/
-│   │   └── parent_map.csv               子公司統編 → 上市櫃母公司代號（人工對照表，作者填寫）
+│   │   ├── treat_list.csv               作者整理的 144 家高碳排上市櫃母公司名單（含子公司歸戶備註；Merton 程式的輸入）
+│   │   └── parent_map.csv               子公司統編 → 上市櫃母公司代號（36 筆歸戶、90 筆確認無上市櫃母公司）
 │   └── processed/
 │       ├── rf.csv                       整理後的月利率（00 號程式產生）
 │       ├── env_firm_2023.csv            2023 年 304 家排放公司（01 號程式產生）
@@ -103,7 +104,7 @@ carbon-fee-default-risk-replication1/
 | 00 | `00_prepare_rf.py` | 把央行利率檔的期間格式（2021M10）轉成 YYYY-MM | `cbc_5banks_deposit_rate.csv` | `data/processed/rf.csv` | 2.3 節 |
 | 01 | `01_emissions_and_rf_check.py` | 檢查排放資料；以統編彙總 2023 年排放，任一工廠直接＋間接排放 ≥ 25,000 公噸 CO2e 者列入名單；檢查利率檔 | `moenv_ghg_2022_2024.csv`、`rf.csv` | `treat_list_env.csv`（262 家）、`output/tables/` 的 env_by_year、env_by_industry、results.txt | 2.1 節 |
 | 02 | `02_match_listed.py` | 以統編比對 TEJ 上市櫃公司；依 `parent_map.csv` 將子公司歸到母公司；保留研究期間內上市櫃的非金融普通股（含期間內下市櫃）；產生處理組與控制組 | `env_firm_2023.csv`、`parent_map.csv`、TEJ `company.csv` | `treatment_list.csv`、`sample_firms.csv`、`match_report.txt` | 2.1 節 |
-| 03–04 | notebook 第 15 格 | 合併日市值、日報酬、季財報與利率，轉為公司月資料（季財報依發布日對齊）；以 Merton 模型計算 DD_main 與 DD_mu_rf | TEJ 資料、`treat_list*.csv`〔待補：此檔不在資料包中〕 | `monthly_DD_panel.csv` | 2.2–2.3 節 |
+| 03–04 | notebook 第 15 格 | 合併日市值、日報酬、季財報與利率，轉為公司月資料（季財報依發布日對齊）；以 Merton 模型計算 DD_main 與 DD_mu_rf | TEJ 資料、`data/manual/treat_list.csv` | `monthly_DD_panel.csv` | 2.2–2.3 節 |
 | 05 | 〔待補〕 | 主模型 DID、替代 DD 模型、事件研究與政策前聯合檢定（報告表 1、表 2 的結果） | DID 分析用月資料 | `output/tables/` | 2.4 節、3.1–3.2 節 |
 | 06 | 〔待補〕 | 高負債異質性分析、2023 年 10 月 Placebo 檢定 | DID 分析用月資料 | `output/tables/` | 3.2 節 |
 | — | notebook 第 30–104 格 | PSM／Mahalanobis 配對（模型 A、B）與配對樣本事件研究（報告未使用〔待確認〕） | `monthly_DD_panel.csv` | notebook 內輸出 | — |
@@ -143,7 +144,7 @@ notebook 各階段與儲存格對照（儲存格編號從 0 起算，第 0 格�
 |---|---|---|
 | Merton 輸出 | 1,979 家公司、93,414 筆公司月觀測值 | 04 |
 | 排放名單 | 2023 年 304 家公司，262 家任一工廠達門檻 | 01 |
-| 處理組（比對上市櫃後） | 144 家公司〔目前直接比對 137 家，其餘待 parent_map 填寫〕 | 02 |
+| 處理組（比對上市櫃後） | 144 家公司（136 家直接比對＋36 筆子公司歸戶），與 `treat_list.csv` 名單一致 | 02 |
 | 主模型 DD 有效觀測值 | 79,105 筆，DD 中位數約 5.49 | 04 |
 | DID 迴歸樣本 | 77,011 筆公司月觀測值，1,942 家公司 | 05 |
 | 主模型 DID | β = 0.031；p = 0.896 | 05 |
@@ -154,6 +155,12 @@ notebook 各階段與儲存格對照（儲存格編號從 0 起算，第 0 格�
 | 年度平均 DD_main（圖 1） | 2023：約 7.63；2024：約 7.41；2025：約 5.35；2026：約 5.75 | 07 |
 
 若 TEJ 資料下載日期不同，資料庫的事後修正可能讓數值有微小差異。
+
+---
+
+### 母子公司歸戶（parent_map.csv）
+
+`parent_map.csv` 依作者名單 `treat_list.csv` 的歸戶結果建立。`treat_list.csv` 列出每家母公司的納入事業體數與排放合計，但沒有列出子公司統編，所以子公司統編是以「排放量完全相符」反推得到：每家母公司的排放合計，恰好等於其自身與所歸戶子公司在環境部資料中的排放加總（誤差小於 0.02 公噸）。每家母公司都只有一組子公司組合符合條件。未列入 `treat_list.csv` 的達門檻事業（例如台電、中油）標為 `NONE`。
 
 ---
 

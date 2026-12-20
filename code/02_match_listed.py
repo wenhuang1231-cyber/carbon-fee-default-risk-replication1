@@ -138,7 +138,9 @@ sample[sample["group"].isin(["treat", "control"])][["code", "name", "listing", "
     PROC / "sample_firms.csv", index=False, encoding="utf-8-sig")
 
 # 尚未對應、且屬於處理組範圍的高碳排公司 → 寫進 parent_map 範本供作者填寫
-todo = env[(env["treat"] == 1) & env["ind_ok"] & ~env["code_in_sample"]].sort_values("emis_2023", ascending=False)
+confirmed_none = set(pm.loc[pm["parent_code"].str.strip() == "NONE", "sub_tax"])
+unlisted = env[(env["treat"] == 1) & env["ind_ok"] & ~env["code_in_sample"]]
+todo = unlisted[~unlisted["tax"].isin(confirmed_none)].sort_values("emis_2023", ascending=False)
 MANUAL.mkdir(parents=True, exist_ok=True)
 new_rows = todo[~todo["tax"].isin(pm["sub_tax"])]
 if len(new_rows):
@@ -160,7 +162,8 @@ rep = [
     f"  其中屬電力業或製造業：{n_env_high_scope} 家",
     f"    以統編直接對到研究樣本：{int((hs['match_type'].eq('direct') & hs['code_in_sample']).sum())} 家",
     f"    經 parent_map 歸到母公司：{int((hs['match_type'].eq('parent_map') & hs['code_in_sample']).sum())} 家",
-    f"    尚未對應到研究樣本：{len(todo)} 家（已列入 data/manual/parent_map.csv 待填）",
+    f"    確認無上市櫃母公司（parent_map 填 NONE）：{int(unlisted['tax'].isin(confirmed_none).sum())} 家",
+    f"    尚未對應、待填 parent_map：{len(todo)} 家",
     f"  彙總到上市櫃母公司後的處理組：{len(treat)} 家（報告為 144 家）",
     "",
     "[研究樣本]",
@@ -171,7 +174,7 @@ rep = [
     f"  排除（達門檻但非電力業或製造業）：{int(excluded.sum())} 家",
     "  （報告與檢查報表：控制組 1,835 家、全樣本 1,979 家）",
     "",
-    "[尚未對應的高碳排公司，依排放量排序，前 30 家]",
+    "[待填 parent_map 的高碳排公司，依排放量排序，前 30 家]",
     todo.head(30)[["tax", "first_factory_name", "emis_2023", "industry"]].to_string(index=False) if len(todo) else "  無",
 ]
 TAB.mkdir(parents=True, exist_ok=True)
