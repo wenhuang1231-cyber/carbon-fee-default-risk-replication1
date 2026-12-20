@@ -24,7 +24,7 @@
 
 1. 依「3. 資料來源」取得 TEJ 資料，放入 `data/raw/tej/`（檔名見 `data/raw/TEJ_放置說明.md`）。
 2. 安裝「4. 執行環境」列出的軟體與套件。
-3. 在資料包根目錄下，依序執行 `code/` 內的 00 至 07 號程式（見「5. 執行步驟」）。
+3. 在資料包根目錄下，依序執行 `code/` 內的 00 至 02 號程式，再依下表執行 notebook（見「5. 執行步驟」）。
 4. 結果輸出至 `output/tables/` 與 `output/figures/`，可對照「6. 預期結果」核對。
 
 ---
@@ -75,9 +75,9 @@ carbon-fee-default-risk-replication1/
 |---|---|---|---|
 | 工廠溫室氣體排放資料 | 環境部〔資料集名稱與網址〕 | 2022–2024 年（本研究使用 2023 年） | 是（`data/raw/moenv_ghg_2022_2024.csv`，原檔名「2022-2024碳排_1.csv」） |
 | 一年期存款牌告利率（五大銀行平均） | 中央銀行〔資料集名稱與網址〕 | 2021 年 10 月至 2026 年 9 月 | 是（`data/raw/cbc_5banks_deposit_rate.csv`，原檔名「五大銀行存放款平均利率依期間_1.csv」） |
-| 公司基本資料 | TEJ〔資料表名稱〕 | 〔期間〕 | 否（授權限制） |
-| 季財務資料 | TEJ〔資料表名稱〕 | 〔期間〕 | 否（授權限制） |
-| 未調整日股價市值及日報酬 | TEJ〔資料表名稱〕 | 〔期間〕 | 否（授權限制） |
+| 公司基本資料 | TEJ〔資料表名稱〕 | 全部上市櫃公司，含已下市櫃 | 否（授權限制） |
+| 季財務資料 | TEJ〔資料表名稱〕 | 2021 年 Q1 至 2026 年 Q3 | 否（授權限制） |
+| 未調整日股價市值及日報酬 | TEJ〔資料表名稱〕 | 2021/10/01 至 2026/10/30 | 否（授權限制） |
 | 高碳排處理組名單 | 本研究整理（由 01、02 號程式產生） | — | 是（`data/processed/`） |
 
 **TEJ 資料說明**：TEJ 為付費授權資料庫，依授權條款不附原始資料。具 TEJ 使用權限者，可依 `data/raw/TEJ_放置說明.md` 列出的資料表、欄位與篩選條件重新下載。本研究的 TEJ 資料下載日期為〔YYYY-MM-DD〕。
@@ -103,17 +103,17 @@ carbon-fee-default-risk-replication1/
 | 00 | `00_prepare_rf.py` | 把央行利率檔的期間格式（2021M10）轉成 YYYY-MM | `cbc_5banks_deposit_rate.csv` | `data/processed/rf.csv` | 2.3 節 |
 | 01 | `01_emissions_and_rf_check.py` | 檢查排放資料；以統編彙總 2023 年排放，任一工廠直接＋間接排放 ≥ 25,000 公噸 CO2e 者列入名單；檢查利率檔 | `moenv_ghg_2022_2024.csv`、`rf.csv` | `treat_list_env.csv`（262 家）、`output/tables/` 的 env_by_year、env_by_industry、results.txt | 2.1 節 |
 | 02 | `02_match_listed.py` | 以統編比對 TEJ 上市櫃公司；依 `parent_map.csv` 將子公司歸到母公司；保留研究期間內上市櫃的非金融普通股（含期間內下市櫃）；產生處理組與控制組 | `env_firm_2023.csv`、`parent_map.csv`、TEJ `company.csv` | `treatment_list.csv`、`sample_firms.csv`、`match_report.txt` | 2.1 節 |
-| 03 | `03_merge_tej` | 合併日股價、季財報與無風險利率，轉為公司月資料；季財報依公告日對齊，控制變數落後一期 | TEJ 資料、`treatment_list.csv` | `panel_monthly.〔副檔名〕` | 2.2 節 |
-| 04 | `04_merton_dd` | 以 Merton 模型反推資產價值與波動率，計算 DD_main 與 DD_mu_rf | `panel_monthly` | `panel_dd.〔副檔名〕` | 2.3 節、3.1 節 |
-| 05 | `05_did_eventstudy` | 主模型 DID、替代 DD 模型、事件研究與政策前聯合檢定 | `panel_dd` | `output/tables/` | 2.4 節、3.1–3.2 節、表 1、表 2 |
-| 06 | `06_robustness` | 高負債異質性分析、2023 年 10 月 Placebo 檢定 | `panel_dd` | `output/tables/` | 3.2 節、表 1、表 2 |
-| 07 | `07_figures` | 繪製圖 1 至圖 6 | `panel_dd` | `output/figures/` | 3.3 節 |
+| 03–04 | notebook 第 15 格 | 合併日市值、日報酬、季財報與利率，轉為公司月資料（季財報依發布日對齊）；以 Merton 模型計算 DD_main 與 DD_mu_rf | TEJ 資料、`treat_list*.csv`〔待補：此檔不在資料包中〕 | `monthly_DD_panel.csv` | 2.2–2.3 節 |
+| 05 | 〔待補〕 | 主模型 DID、替代 DD 模型、事件研究與政策前聯合檢定（報告表 1、表 2 的結果） | DID 分析用月資料 | `output/tables/` | 2.4 節、3.1–3.2 節 |
+| 06 | 〔待補〕 | 高負債異質性分析、2023 年 10 月 Placebo 檢定 | DID 分析用月資料 | `output/tables/` | 3.2 節 |
+| — | notebook 第 30–104 格 | PSM／Mahalanobis 配對（模型 A、B）與配對樣本事件研究（報告未使用〔待確認〕） | `monthly_DD_panel.csv` | notebook 內輸出 | — |
+| 07 | notebook 第 105–117 格 | 繪製圖 1 至圖 6 | `DID_分析用月資料集_含滯後控制變數.csv` | `output/figures/` | 3.3 節 |
 
 ---
 
 ### 關於分析 notebook
 
-notebook 各階段與儲存格對照：
+notebook 各階段與儲存格對照（儲存格編號從 0 起算，第 0 格為 Colab 徽章）：
 
 | 儲存格 | 內容 |
 |---|---|
