@@ -125,14 +125,19 @@ t2.insert(0, {"檢驗項目": "平行趨勢檢定", "檢驗目的": "檢查政�
 lines.append(f"政策前聯合檢定（{min(LEADS)} 至 {max(LEADS)} 月，基準期 {EVENT_BASE}，早期月份處理方式：{EVENT_PRE_MODE}）："
              f"χ²={chi2:.3f}，df={len(lead_names)}，p={p_chi2:.5f}｜報告：χ²={REPORT_PRETREND[0]}、df={REPORT_PRETREND[1]}、p={REPORT_PRETREND[2]}\n")
 
-# 4. 高負債異質性分析（以滯後負債比中位數分組）
-med = d_main["leverage_lag1"].median()
+# 4. 高負債異質性分析（以全樣本滯後負債比中位數分組）
+#    完整三重差分需包含 Post × High：否則 Treat × Post × High 會一併吸收所有高負債公司（含控制組）
+#    在政策後的共同變化。報告的數值與「不含 Post × High」的設定相符，此處兩者都估計並列出。
+med = df["leverage_lag1"].median()
 h = d_main.copy()
 h["high"] = (h["leverage_lag1"] > med).astype(int)
 h["did_high"], h["treat_high"], h["post_high"] = h["did"] * h["high"], h["Treat"] * h["high"], h["post"] * h["high"]
 lines.append(f"高負債分組門檻（滯後負債比中位數）：{med:.4f}（報告：0.4159）")
 record("高負債異質性分析", fit(h, "DD_main", ["did", "did_high", "high", "treat_high", "post_high"]), "did_high", h,
        "檢查高負債企業是否有較大的風險變化")
+b_np, p_np, _ = coef(fit(h, "DD_main", ["did", "did_high", "high", "treat_high"]), "did_high")
+lines.append(f"（對照）高負債異質性，不含 Post × High：β={b_np:.4f}，p={p_np:.4f}｜報告：β=0.683、p=0.015\n"
+             "  報告數值與此設定相符；但缺少 Post × High 時，交乘項會混入高負債公司整體在政策後的變化。\n")
 
 # 5. Placebo：虛構政策時點，只用真實政策前的樣本
 pl = d_main[d_main["post"] == 0].copy()
