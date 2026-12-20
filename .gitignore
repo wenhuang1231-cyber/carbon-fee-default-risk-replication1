@@ -4,6 +4,7 @@ data/raw/tej/*
 
 # 中間檔：含 TEJ 數值，由程式重新產生
 data/processed/panel_*
+data/processed/monthly_DD_panel.csv
 *.parquet
 *.dta
 

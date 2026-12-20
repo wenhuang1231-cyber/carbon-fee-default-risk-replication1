@@ -12,10 +12,10 @@
 |---|---|
 | 排放資料處理、高碳排名單（262 家） | ✓ 可重現（00、01 號程式） |
 | 上市櫃比對、144 家處理組 | ✓ 可重現（02 號程式＋`parent_map.csv`），與作者名單 `treat_list.csv` 完全一致 |
-| Merton DD 月資料（`monthly_DD_panel.csv`） | ✗ notebook 第 15 格的程式不完整（寫到財報合併就結束了），缺資產價值反推、DD 計算與存檔 |
-| DID 分析用月資料（`DID_分析用月資料集_含滯後控制變數.csv`） | ✗ notebook 中只讀取、沒有產生的程式 |
-| 報告表 1、表 2 的 DID、事件研究、高負債異質性、Placebo 結果 | ✗ 產生這些數字的程式不在本資料包中〔待補〕 |
-| PSM 配對與配對樣本 DID（notebook 第 15–19 階段） | △ 程式在 notebook 中，但需要上述 DD 月資料才能執行 |
+| 研究樣本框架（93,414 筆、1,979 家） | ✓ 可重現（03 號程式）：TEJ 市值檔中所有非金融業公司，含研究期間內下市櫃者 |
+| Merton DD 月資料（`monthly_DD_panel.csv`） | △ 程式已補完（03 號）。以 2022 年 10–12 月驗證：DD_mu_rf 有效筆數與檢查報表完全一致（5,465 筆，處理組 432 筆），平均值接近但不完全相同（6.187 對 6.142），報表中少數極低 DD（最低 −2.10）未能重現 |
+| 報告表 1、表 2（DID、事件研究、高負債異質性、Placebo） | △ 程式已補完（04 號），尚未以完整資料執行；數值須在放入全部 TEJ 檔案後重跑，並與報告核對 |
+| PSM 配對與配對樣本事件研究（notebook 第 30–104 格） | △ 程式在 notebook 中，報告未採用〔待確認〕 |
 | 圖 1 至圖 6 | ✓ 圖檔已附；繪圖程式在 notebook 末段，需要 DID 分析用月資料才能重跑 |
 
 ---
@@ -24,7 +24,7 @@
 
 1. 依「3. 資料來源」取得 TEJ 資料，放入 `data/raw/tej/`（檔名見 `data/raw/TEJ_放置說明.md`）。
 2. 安裝「4. 執行環境」列出的軟體與套件。
-3. 在資料包根目錄下，依序執行 `code/` 內的 00 至 02 號程式，再依下表執行 notebook（見「5. 執行步驟」）。
+3. 在資料包根目錄下，依序執行 `code/` 內的 00 至 04 號程式（見「5. 執行步驟」）。
 4. 結果輸出至 `output/tables/` 與 `output/figures/`，可對照「6. 預期結果」核對。
 
 ---
@@ -52,18 +52,26 @@ carbon-fee-default-risk-replication1/
 │       ├── env_firm_2023.csv            2023 年 304 家排放公司（01 號程式產生）
 │       ├── treat_list_env.csv           任一工廠達門檻的 262 家公司（01 號程式產生）
 │       ├── treatment_list.csv           比對上市櫃後的處理組（02 號程式產生）
+│       ├── monthly_DD_panel.csv         公司月資料與 DD（03 號程式產生；含 TEJ 數值，不上傳）
 │       └── sample_firms.csv             研究樣本與組別（02 號程式產生；含 TEJ 欄位，不上傳）
 ├── code/
 │   ├── 00_prepare_rf.py
 │   ├── 01_emissions_and_rf_check.py
 │   ├── 02_match_listed.py
-│   └── 碳排放與企業違約風險分析.ipynb   原始分析 notebook（Colab），涵蓋 03–07 號步驟
+│   ├── 03_merton_dd.py                  公司月資料與 Merton DD
+│   ├── 04_did_tables.py                 DID、事件研究、穩健性檢驗（表 1、表 2）
+│   └── 碳排放與企業違約風險分析.ipynb   原始分析 notebook（Colab）：資料檢查、PSM 配對、繪圖
 └── output/
     ├── tables/
     │   ├── env_by_year.csv              各年度工廠數、公司數、達門檻家數（01 號程式產生）
     │   ├── env_by_industry.csv          2023 年各行業排放量（01 號程式產生）
     │   ├── results.txt                  排放與利率資料檢查報告（01 號程式產生）
     │   ├── match_report.txt             上市櫃比對漏斗與待對應名單（02 號程式產生）
+    │   ├── merton_summary.csv           各年度 DD 彙總統計（03 號程式產生）
+    │   ├── table1_main_results.csv      表 1（04 號程式產生）
+    │   ├── table2_robustness.csv        表 2（04 號程式產生）
+    │   ├── event_study_coefs.csv        事件研究各期係數（04 號程式產生）
+    │   ├── did_results.txt              完整迴歸結果與報告數值對照（04 號程式產生）
     │   └── 研究資料完整檢查報表.xlsx       樣本、年度 DD、政策階段、缺失值等彙總統計
     └── figures/                         圖 1 至圖 6（fig1_… 至 fig6_….png）
 ```
@@ -74,8 +82,8 @@ carbon-fee-default-risk-replication1/
 
 | 資料 | 來源 | 期間 | 是否附於本資料包 |
 |---|---|---|---|
-| 工廠溫室氣體排放資料 | 環境部〔資料集名稱與網址〕 | 2022–2024 年（本研究使用 2023 年） | 是（`data/raw/moenv_ghg_2022_2024.csv`，原檔名「2022-2024碳排_1.csv」） |
-| 一年期存款牌告利率（五大銀行平均） | 中央銀行〔資料集名稱與網址〕 | 2021 年 10 月至 2026 年 9 月 | 是（`data/raw/cbc_5banks_deposit_rate.csv`，原檔名「五大銀行存放款平均利率依期間_1.csv」） |
+| 工廠溫室氣體排放資料 | 環境部公開資料 | 2022–2024 年（本研究使用 2023 年） | 是（`data/raw/moenv_ghg_2022_2024.csv`，原檔名「2022-2024碳排_1.csv」） |
+| 一年期存款牌告利率（五大銀行平均） | 中央銀行公開統計（五大銀行存放款平均利率） | 2021 年 10 月至 2026 年 9 月 | 是（`data/raw/cbc_5banks_deposit_rate.csv`，原檔名「五大銀行存放款平均利率依期間_1.csv」） |
 | 公司基本資料 | TEJ〔資料表名稱〕 | 全部上市櫃公司，含已下市櫃 | 否（授權限制） |
 | 季財務資料 | TEJ〔資料表名稱〕 | 2021 年 Q1 至 2026 年 Q3 | 否（授權限制） |
 | 未調整日股價市值及日報酬 | TEJ〔資料表名稱〕 | 2021/10/01 至 2026/10/30 | 否（授權限制） |
@@ -90,8 +98,8 @@ carbon-fee-default-risk-replication1/
 - 軟體：Python 3。分析 notebook 原於 Google Colab 執行；00–02 號程式可在任何安裝 Python 3 的電腦上執行。
 - 套件：見 `requirements.txt`（`pip install -r requirements.txt`）。
 - 圖表中文字型：notebook 安裝 Noto Sans CJK（Colab 上以 `apt-get install fonts-noto-cjk` 安裝）。
-- 00、01 號程式只需要 pandas，TEJ 資料不用到。
-- 完整執行時間約〔X〕分鐘（Merton 反推最耗時）。
+- 00–02 號程式只需要 pandas；03 號需要 scipy；04 號需要 pyfixest。
+- 03 號程式約 1 分鐘，04 號約數分鐘（視電腦而定）。
 
 ---
 
@@ -104,11 +112,10 @@ carbon-fee-default-risk-replication1/
 | 00 | `00_prepare_rf.py` | 把央行利率檔的期間格式（2021M10）轉成 YYYY-MM | `cbc_5banks_deposit_rate.csv` | `data/processed/rf.csv` | 2.3 節 |
 | 01 | `01_emissions_and_rf_check.py` | 檢查排放資料；以統編彙總 2023 年排放，任一工廠直接＋間接排放 ≥ 25,000 公噸 CO2e 者列入名單；檢查利率檔 | `moenv_ghg_2022_2024.csv`、`rf.csv` | `treat_list_env.csv`（262 家）、`output/tables/` 的 env_by_year、env_by_industry、results.txt | 2.1 節 |
 | 02 | `02_match_listed.py` | 以統編比對 TEJ 上市櫃公司；依 `parent_map.csv` 將子公司歸到母公司；保留研究期間內上市櫃的非金融普通股（含期間內下市櫃）；產生處理組與控制組 | `env_firm_2023.csv`、`parent_map.csv`、TEJ `company.csv` | `treatment_list.csv`、`sample_firms.csv`、`match_report.txt` | 2.1 節 |
-| 03–04 | notebook 第 15 格 | 合併日市值、日報酬、季財報與利率，轉為公司月資料（季財報依發布日對齊）；以 Merton 模型計算 DD_main 與 DD_mu_rf | TEJ 資料、`data/manual/treat_list.csv` | `monthly_DD_panel.csv` | 2.2–2.3 節 |
-| 05 | 〔待補〕 | 主模型 DID、替代 DD 模型、事件研究與政策前聯合檢定（報告表 1、表 2 的結果） | DID 分析用月資料 | `output/tables/` | 2.4 節、3.1–3.2 節 |
-| 06 | 〔待補〕 | 高負債異質性分析、2023 年 10 月 Placebo 檢定 | DID 分析用月資料 | `output/tables/` | 3.2 節 |
+| 03 | `03_merton_dd.py` | 合併日市值與日報酬，計算股權波動率（252 日、至少 60 日，排除 |日報酬| > 30%）；季財報依發布日對齊；以 Merton 模型反推資產價值與波動率；計算 μ_A、DD_main、DD_mu_rf 與落後一期控制變數 | TEJ 資料、`data/manual/treat_list.csv` | `monthly_DD_panel.csv`、`merton_summary.csv` | 2.2–2.3 節 |
+| 04 | `04_did_tables.py` | 主模型 DID、替代 DD 模型、事件研究與政策前聯合檢定、高負債異質性、Placebo | `monthly_DD_panel.csv` | 表 1、表 2、事件研究係數、`did_results.txt` | 2.4 節、3.1–3.2 節 |
 | — | notebook 第 30–104 格 | PSM／Mahalanobis 配對（模型 A、B）與配對樣本事件研究（報告未使用〔待確認〕） | `monthly_DD_panel.csv` | notebook 內輸出 | — |
-| 07 | notebook 第 105–117 格 | 繪製圖 1 至圖 6 | `DID_分析用月資料集_含滯後控制變數.csv` | `output/figures/` | 3.3 節 |
+| — | notebook 第 105–117 格 | 繪製圖 1 至圖 6 | `DID_分析用月資料集_含滯後控制變數.csv` | `output/figures/` | 3.3 節 |
 
 ---
 
@@ -120,13 +127,13 @@ notebook 各階段與儲存格對照（儲存格編號從 0 起算，第 0 格�
 |---|---|
 | 1–9 | 安裝套件、上傳並讀取資料 |
 | 10–14 | 碳排資料品質檢查、企業層級排放、高碳排上市櫃企業篩選 |
-| 15 | Merton DD 月資料建置（程式不完整，見「0. 重現狀態」） |
+| 15 | Merton DD 月資料建置（只寫到財報合併，完整版本見 `03_merton_dd.py`） |
 | 16–29 | 讀取 DD 資料庫；異常值、參數合理性、缺失值、樣本完整性、處理組與控制組檢查 |
 | 30–67 | 建立 DID 候選資料；PSM 與 Mahalanobis 配對（模型 A、模型 B）、平衡性檢驗、Caliper 敏感度分析 |
 | 68–104 | DID 交乘項、描述性統計、平行趨勢檢定、六組事件研究與穩健性分析 |
 | 105–117 | 讀取 DID 分析用月資料；資料品質與兩種 DD 指標比較；繪製圖 1 至圖 6 |
 
-03 到 07 號步驟（TEJ 整併、Merton DD、配對、DID 與事件研究、穩健性檢驗、繪圖）目前在同一份 notebook：`code/碳排放與企業違約風險分析.ipynb`。這份 notebook 原本在 Google Colab 執行，用 `files.upload()` 上傳資料，所以本機執行時要先把下列檔案放在 notebook 的工作目錄：
+報告的主要結果由 03、04 號程式產生；notebook 保留原始的資料檢查、PSM 配對分析與繪圖程式。這份 notebook 原本在 Google Colab 執行，用 `files.upload()` 上傳資料，所以本機執行時要先把下列檔案放在 notebook 的工作目錄：
 
 - TEJ 資料（見 `data/raw/TEJ_放置說明.md`）
 - 溫室氣體年排放量資料：notebook 內的檔名為 `溫室氣體年排放量.csv`，與 `data/raw/moenv_ghg_2022_2024.csv` 是否為同一份〔待確認〕
@@ -176,10 +183,24 @@ notebook 各階段與儲存格對照（儲存格編號從 0 起算，第 0 格�
 
 ---
 
+### 03、04 號程式的設定說明
+
+報告未寫明、但影響結果的設定如下，均以程式開頭的常數控制：
+
+- **股權波動率最少交易日數：60 日。** 報告只寫「過去 252 個交易日」。以 60 日為門檻，可重現檢查報表的 DD 有效筆數。
+- **無風險利率：固定 1.7%**（報告 2.3 節）。檢查報表中，2026 年 10 月沒有利率資料，DD 仍然有效，與固定利率的做法一致。改用逐月利率，可將 `RATE_MODE` 設為 `"monthly"`。
+- **事件研究：** 相對月份以 2024 年 10 月為 0，基準期為 −1（2024 年 9 月），聯合檢定 −12 至 −2 期。早於 −12 期的月份預設併入 −12 期（`EVENT_PRE_MODE = "bin"`），也可改為刪除（`"trim"`）。
+- **高負債異質性：** 以 DID 樣本的滯後負債比中位數分組，報告的係數為「Treat × Post × 高負債」交乘項。
+- **Placebo：** 只用 2024 年 10 月以前的樣本，虛構政策時點為 2023 年 10 月。
+- **公司年齡：** 等於月份減上市日，與公司固定效果＋產業×月份固定效果完全共線，在迴歸中會被自動剔除。
+
+---
+
 ## 8. 已知限制
 
 - Merton 參數（違約點、漂移率、波動率）為暫定設定，尚待確認。
-- 〔待確認〕報告 2.3 節寫股權反推採固定無風險利率 1.7%，但 `rf.csv` 在樣本期間內由 1.33%（2022 年 10 月）調升至 1.70%（2024 年 3 月起），且只到 2026 年 9 月。請說明採用固定利率的理由，或改用逐月利率。
+- 03 號程式重現的 DD 與檢查報表接近但不完全相同（見「0. 重現狀態」），原始 Merton 程式未保存完整，無法逐筆核對。
+- 報告 2.3 節寫股權反推採固定無風險利率 1.7%，但 `rf.csv` 在樣本期間內由 1.33%（2022 年 10 月）調升至 1.70%（2024 年 3 月起）。檢查報表顯示原分析沿用固定利率；改用逐月利率對 2022 年 DD 平均值的影響約 0.005。
 - 母子公司排放歸屬與合併範圍仍在逐一覆核。
 - 樣本未通過平行趨勢檢定，DID 估計只能視為條件相關變化，不是因果效果。
 - 政策公告時點不等同實際繳費時點；繳費階段目前只有描述性分析（圖 4 至圖 6）。
@@ -205,4 +226,4 @@ python check_before_upload.py
 
 ## 10. 聯絡方式
 
-〔團隊名稱／聯絡信箱〕
+信不信由你

@@ -1,6 +1,6 @@
 程式碼授權：MIT License
 
-Copyright (c) 2026 〔團隊名稱〕
+Copyright (c) 2026 信不信由你
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -24,7 +24,7 @@ SOFTWARE.
 
 資料授權說明：
 
-- data/raw/moenv_ghg_2022_2024.csv：環境部公開資料，依原提供機關的政府資料開放授權條款使用。
+- data/raw/moenv_ghg_2022_2024.csv：環境部公開資料（工廠溫室氣體排放量），依原提供機關的政府資料開放授權條款使用。
 - data/raw/cbc_5banks_deposit_rate.csv：中央銀行公開統計資料，依原提供機關的使用規定使用。
 - TEJ 資料：本資料包未附。使用者須自行取得 TEJ 授權。
 - MIT 授權只適用於 code/ 內的程式碼。

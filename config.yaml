@@ -21,6 +21,7 @@ merton:
   default_point: "current_liabilities + 0.5 * noncurrent_liabilities"
   horizon_years: 1
   equity_vol_window_days: 252
+  equity_vol_min_days: 60   # 重現檢查報表的 σE 有效筆數
   mu_lookback_months: 12
   mu_min_obs_months: 6
   risk_free_rate: 0.017     # 股權反推使用的固定無風險利率

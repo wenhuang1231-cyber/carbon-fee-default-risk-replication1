@@ -52,7 +52,7 @@ for p in files():
             problems.append(f"notebook 含 {n_out} 個輸出（可能含 TEJ 數值），請清除輸出：{rel}")
         if "/content/drive" in src:
             problems.append(f"notebook 含 Google Drive 路徑：{rel}")
-    if p.name.startswith("panel_"):
+    if p.name.startswith("panel_") or p.name == "monthly_DD_panel.csv":
         problems.append(f"中間檔含 TEJ 數值，不應上傳：{rel}")
     if p.suffix.lower() in {".md", ".py", ".yaml", ".txt", ""} and p.name not in PLACEHOLDER_EXEMPT:
         text = p.read_text(encoding="utf-8", errors="ignore")
