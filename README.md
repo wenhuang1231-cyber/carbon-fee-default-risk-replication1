@@ -252,4 +252,4 @@ python check_before_upload.py
 
 ## 10. 聯絡方式
 
-信不信由你
+信不信由你/wenhuang1231@gmail.com
