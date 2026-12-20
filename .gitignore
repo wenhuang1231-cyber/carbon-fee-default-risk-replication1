@@ -1,0 +1,19 @@
+# TEJ 授權資料：一律不上傳
+data/raw/tej/*
+!data/raw/tej/README.md
+
+# 中間檔：含 TEJ 數值，由程式重新產生
+data/processed/panel_*
+*.parquet
+*.dta
+
+# 系統與編輯器暫存檔
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+~$*
+
+# 02 號程式產生、含 TEJ 欄位的樣本清單
+data/processed/sample_firms.csv

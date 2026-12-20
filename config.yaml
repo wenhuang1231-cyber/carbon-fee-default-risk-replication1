@@ -1,0 +1,42 @@
+# 模型參數設定（對應報告 2.1、2.3、2.4 節）
+# 程式應從本檔讀取參數，避免把數值寫死在程式裡。
+
+sample:
+  start: "2022-10"
+  end: "2026-10"            # 共 49 個月
+  exclude: ["金融業", "存託憑證", "ETF"]
+  include_delisted: true
+
+treatment:
+  emissions_year: 2023
+  threshold_tco2e: 25000    # 任一工廠直接＋間接排放合計
+  industries: ["電力業", "製造業"]
+  aggregate_to: "上市櫃母公司"   # 子公司對照見 data/manual/parent_map.csv
+  include_steam_gas: true      # 蒸汽供應業、氣體燃料供應業是否算「電力業」
+
+control:
+  mode: "all_other"            # all_other：所有非處理組上市櫃公司；same_industry：限與處理組同 TSE 產業
+
+merton:
+  default_point: "current_liabilities + 0.5 * noncurrent_liabilities"
+  horizon_years: 1
+  equity_vol_window_days: 252
+  mu_lookback_months: 12
+  mu_min_obs_months: 6
+  risk_free_rate: 0.017     # 股權反推使用的固定無風險利率
+  alt_model_mu_equals_r: true   # 替代 DD（DD_mu_rf）
+
+did:
+  post_start: "2024-10"     # 費率拍板
+  fixed_effects: ["firm", "industry_x_month"]
+  cluster: "firm"
+  controls_lag_months: 1    # 落後一期
+  controls: ["size", "leverage", "roa", "market_to_book", "cash_ratio", "sales_growth", "firm_age"]
+
+event_study:
+  base_period: "2024-09"
+  pre_window: [-12, -2]     # 聯合檢定的領先期
+
+robustness:
+  high_leverage_split: "lagged_leverage_median"   # 報告中位數為 0.4159
+  placebo_date: "2023-10"
